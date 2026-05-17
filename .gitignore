@@ -1,0 +1,19 @@
+# Archivos temporales de Python (Compilados)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales (Si llegas a crear uno)
+venv/
+.venv/
+env/
+
+# Configuraciones de editores (VS Code / PyCharm)
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Registros y configuraciones locales
+*.log
+.env
