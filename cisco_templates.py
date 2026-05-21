@@ -1,5 +1,31 @@
 # cisco_templates.py
 
+def cidr_a_mascara(cidr_input):
+    """
+    Convierte una notación CIDR (ej: '24' o '/24') a máscara tradicional (255.255.255.0)
+    """
+    try:
+        # Limpiamos el texto por si el usuario escribe el "/" por costumbre
+        cidr_str = str(cidr_input).replace("/", "").strip()
+        cidr = int(cidr_str)
+        
+        # Validación de rango válido para IPv4
+        if not (0 <= cidr <= 32):
+            return "255.255.255.0" # Por defecto si meten un dato loco
+            
+        # Truco de bits: calculamos el valor binario y lo partimos en 4 octetos
+        bits = (0xFFFFFFFF << (32 - cidr)) & 0xFFFFFFFF
+        octetos = [
+            str((bits >> 24) & 0xFF),
+            str((bits >> 16) & 0xFF),
+            str((bits >> 8) & 0xFF),
+            str(bits & 0xFF)
+        ]
+        return ".".join(octetos)
+    except:
+        return "255.255.255.0"
+
+
 def build_base(ip, mask, interface, password=None):
     script = [
         "enable",
