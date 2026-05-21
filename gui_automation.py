@@ -39,15 +39,9 @@ def generar_script():
 
     lineas_script.extend(cisco.build_multiple_interfaces(interfaces_a_procesar))
 
-    # Módulo DHCP (Corregido ip_r por ip_r1)
+    # Módulo DHCP 
     if var_dhcp.get():
-        lineas_script.extend(cisco.build_dhcp(
-            entry_pool.get().strip(),
-            entry_net_dhcp.get().strip(),
-            entry_mask_dhcp.get().strip(),
-            ip_r1,  # <-- CAMBIO: Aquí usamos la IP de la fila 1
-            entry_dns_dhcp.get().strip()
-        ))
+        lineas_script.extend(cisco.build_dhcp_automatico(interfaces_a_procesar))
         
     # Módulo IPv6 (Corregido int_r por int_r1)
     if var_ipv6.get() and entry_ip6.get().strip():
@@ -56,13 +50,13 @@ def generar_script():
     # ❌ (Aquí borramos el segundo bloque duplicado de interfaces que tenías)
     
     # Módulo OSPF
+    
     if var_ospf.get():
-        lineas_script.extend(cisco.build_ospf(
-            entry_ospf_id.get().strip(),
-            entry_net_ospf.get().strip(),
-            entry_wildcard.get().strip(),
-            entry_area.get().strip()
-        ))
+        ospf_id = entry_ospf_id.get().strip() or "1" # Si está vacío usa el 1 por defecto
+        area = entry_area.get().strip() or "0"       # Si está vacío usa el 0 por defecto
+        
+        
+        lineas_script.extend(cisco.build_ospf_automatico(interfaces_a_procesar, ospf_id, area))
 
     # Módulo SSH
     if var_ssh.get():
@@ -138,24 +132,18 @@ entry_ip3 = tk.Entry(tab_base, width=18); entry_ip3.grid(row=4, column=1, pady=2
 entry_mask3 = tk.Entry(tab_base, width=18); entry_mask3.grid(row=4, column=2, pady=2)
 entry_lan3 = tk.Entry(tab_base, width=18); entry_lan3.grid(row=4, column=3, pady=2)
 
+#Opcion DHCP
+var_dhcp = tk.BooleanVar()
+chk_dhcp = tk.Checkbutton(root, text="Habilitar Servidor DHCP Automático", variable=var_dhcp)
+chk_dhcp.pack(anchor="w", padx=15, pady=5)
+
 
 
 
 
 
 # PESTAÑA 2: DHCP
-tab_dhcp = ttk.Frame(notebook)
-notebook.add(tab_dhcp, text="2. DHCP")
-var_dhcp = tk.BooleanVar()
-tk.Checkbutton(tab_dhcp, text="Activar Pool DHCP", variable=var_dhcp, font=("Arial", 10, "bold")).pack(pady=5)
-tk.Label(tab_dhcp, text="Nombre del Pool:").pack()
-entry_pool = tk.Entry(tab_dhcp, width=30); entry_pool.insert(0, "LAN_PRINCIPAL"); entry_pool.pack()
-tk.Label(tab_dhcp, text="Red DHCP (Ej: 192.168.1.0):").pack()
-entry_net_dhcp = tk.Entry(tab_dhcp, width=30); entry_net_dhcp.insert(0, "192.168.1.0"); entry_net_dhcp.pack()
-tk.Label(tab_dhcp, text="Máscara de Red:").pack()
-entry_mask_dhcp = tk.Entry(tab_dhcp, width=30); entry_mask_dhcp.insert(0, "255.255.255.0"); entry_mask_dhcp.pack()
-tk.Label(tab_dhcp, text="DNS Server:").pack()
-entry_dns_dhcp = tk.Entry(tab_dhcp, width=30); entry_dns_dhcp.insert(0, "8.8.8.8"); entry_dns_dhcp.pack()
+#eliminado
 
 # PESTAÑA 3: IPV6
 tab_ipv6 = ttk.Frame(notebook)
@@ -166,18 +154,23 @@ tk.Label(tab_ipv6, text="Dirección IPv6 Global (Ej: 2001:db8:acad::1/64):").pac
 entry_ip6 = tk.Entry(tab_ipv6, width=40); entry_ip6.insert(0, "2001:db8:acad::1/64"); entry_ip6.pack()
 
 # PESTAÑA 4: OSPF
-tab_ospf = ttk.Frame(notebook)
-notebook.add(tab_ospf, text="4. OSPF")
+tab_ospf = tk.Frame(notebook)
+notebook.add(tab_ospf, text="OSPF")
 var_ospf = tk.BooleanVar()
-tk.Checkbutton(tab_ospf, text="Activar Enrutamiento OSPF", variable=var_ospf, font=("Arial", 10, "bold")).pack(pady=5)
-tk.Label(tab_ospf, text="ID de Proceso OSPF:").pack()
-entry_ospf_id = tk.Entry(tab_ospf, width=10); entry_ospf_id.insert(0, "1"); entry_ospf_id.pack()
-tk.Label(tab_ospf, text="Red a declarar:").pack()
-entry_net_ospf = tk.Entry(tab_ospf, width=30); entry_net_ospf.insert(0, "192.168.1.0"); entry_net_ospf.pack()
-tk.Label(tab_ospf, text="Máscara Wildcard:").pack()
-entry_wildcard = tk.Entry(tab_ospf, width=30); entry_wildcard.insert(0, "0.0.0.255"); entry_wildcard.pack()
-tk.Label(tab_ospf, text="Área OSPF:").pack()
-entry_area = tk.Entry(tab_ospf, width=10); entry_area.insert(0, "0"); entry_area.pack()
+chk_ospf = tk.Checkbutton(tab_ospf, text="Activar OSPF Dinámico", variable=var_ospf)
+chk_ospf.grid(row=0, column=0, columnspan=2, pady=10)
+
+lbl_pid = tk.Label(tab_ospf, text="ID de Proceso OSPF:")
+lbl_pid.grid(row=1, column=0, padx=5, pady=5)
+entry_ospf_id = tk.Entry(tab_ospf)
+entry_ospf_id.insert(0, "1") # Valor por defecto común
+entry_ospf_id.grid(row=1, column=1, padx=5, pady=5)
+
+lbl_area = tk.Label(tab_ospf, text="Área OSPF:")
+lbl_area.grid(row=2, column=0, padx=5, pady=5)
+entry_area = tk.Entry(tab_ospf)
+entry_area.insert(0, "0") # Valor por defecto común (Backbone)
+entry_area.grid(row=2, column=1, padx=5, pady=5)
 
 
 # PESTAÑA 5: SSH
